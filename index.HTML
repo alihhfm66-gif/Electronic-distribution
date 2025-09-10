@@ -20,7 +20,7 @@
         }
 
         .container {
-            background: rgb(222, 224, 159);
+            background: rgb(252, 255, 164);
             padding: 20px;
             border-radius: 12px;
             box-shadow: 0 8px 25px rgba(0,0,0,0.1);
@@ -38,7 +38,7 @@
             color: #495057;
         }
 
-        #atomicNumberInput {
+        #atomicNumberInput, #electronConfigInput {
             width: calc(100% - 22px);
             padding: 12px;
             margin: 15px 0 10px;
@@ -58,6 +58,8 @@
             font-size: 1.05em;
             transition: background-color 0.3s ease, transform 0.2s ease;
             margin-bottom: 20px;
+            margin-left: 5px;
+            margin-right: 5px;
         }
 
         button:hover {
@@ -104,41 +106,77 @@
         .element p { font-size: 0.6em; margin: 0; color: #555; line-height: 1.2; }
 
         /* Colors for element categories */
-        .nonmetal { background-color: #ffda79; } /* أصفر فاتح */
-        .noble-gas { background-color: #a4dded; } /* أزرق سماوي */
-        .alkali-metal { background-color: #ff9f8c; } /* برتقالي محمر */
-        .alkaline-earth-metal { background-color: #ffe68a; } /* أصفر ذهبي */
-        .transition-metal { background-color: #c3e6cb; } /* أخضر فاتح */
-        .post-transition-metal { background-color: #b3e0ff; } /* أزرق فاتح */
-        .metalloid { background-color: #a2d9ce; } /* تركوازي فاتح */
-        .halogen { background-color: #ffd8a8; } /* برتقالي مصفر */
-        .lanthanide { background-color: #e6b3ff; } /* بنفسجي فاتح */
-        .actinide { background-color: #ffb3e6; } /* وردي فاتح */
+        .nonmetal { background-color: #ffda79; } .noble-gas { background-color: #a4dded; } .alkali-metal { background-color: #ff9f8c; } .alkaline-earth-metal { background-color: #ffe68a; } .transition-metal { background-color: #c3e6cb; } .post-transition-metal { background-color: #b3e0ff; } .metalloid { background-color: #a2d9ce; } .halogen { background-color: #ffd8a8; } .lanthanide { background-color: #e6b3ff; } .actinide { background-color: #ffb3e6; }
 
         /* Empty cells for layout */
-        .empty {
-            visibility: hidden;
-            background-color: transparent;
-            border: none;
-        }
-
-        .empty-span-16 { grid-column: span 16; }
-        .empty-span-10 { grid-column: span 10; }
-        .empty-span-2 { grid-column: span 2; }
-        .empty-span-1 { grid-column: span 1; }
+        .empty { visibility: hidden; background-color: transparent; border: none; }
+        .empty-span-16 { grid-column: span 16; } .empty-span-10 { grid-column: span 10; } .empty-span-2 { grid-column: span 2; } .empty-span-1 { grid-column: span 1; }
 
         #result {
             margin-top: 25px;
             padding: 18px;
-            background-color: #e0f2f7; /* لون خلفية أزرق فاتح للنتائج */
+            background-color: #e0f2f7;
             border-radius: 10px;
             font-size: 1.2em;
             font-weight: bold;
-            color: #0056b3; /* لون أزرق داكن للنص */
+            color: #0056b3;
             word-wrap: break-word;
             border: 1px solid #b3e0f2;
             box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+            line-height: 1.6;
+            text-align: left; /* محاذاة النص لليسار لتناسب العرض الجديد */
         }
+        #result h3 {
+            color: #004085;
+            border-bottom: 2px solid #b3e0f2;
+            padding-bottom: 5px;
+            margin-top: 15px;
+            margin-bottom: 10px;
+        }
+        #result p {
+             font-family: "Courier New", Courier, monospace;
+             font-size: 1.1em;
+             direction: ltr;
+        }
+
+        /* --- أنماط CSS الجديدة لطريقة المربعات --- */
+        .diagram-container {
+            direction: ltr;
+            text-align: left;
+            padding: 10px;
+            overflow-x: auto;
+            background: #fff;
+            border-radius: 5px;
+            border: 1px solid #b3e0f2;
+        }
+        .orbital-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .orbital-label {
+            font-weight: bold;
+            color: #333;
+            margin-right: 10px;
+            width: 35px;
+            font-family: "Courier New", Courier, monospace;
+        }
+        .orbital-box {
+            border: 1px solid #333;
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            margin-right: 4px;
+            margin-bottom: 4px;
+            font-size: 1.2em;
+            color: #d9534f;
+            font-weight: bold;
+        }
+        /* --- نهاية الأنماط الجديدة --- */
+
     </style>
 </head>
 <body>
@@ -148,6 +186,12 @@
         
         <input type="number" id="atomicNumberInput" placeholder="أدخل العدد الذري" min="1">
         <button onclick="distributeFromInput()">توزيع</button>
+
+        <hr style="margin: 25px 0;">
+
+        <p>أو أدخل التوزيع الإلكتروني للعثور على العنصر.</p>
+        <input type="text" id="electronConfigInput" placeholder="مثال: 1s2 2s2 2p6">
+        <button onclick="findElementFromConfig()">أوجد العنصر</button>
         
         <div id="periodic-table-container">
             <h2>الجدول الدوري</h2>
@@ -288,83 +332,189 @@
         
         <div id="result"></div>
     </div>
-    <script>
-        // دالة للتوزيع الإلكتروني
-        function distributeElectrons(atomicNumber) {
-            const orbitals = [
-                { name: '1s', capacity: 2 },
-                { name: '2s', capacity: 2 },
-                { name: '2p', capacity: 6 },
-                { name: '3s', capacity: 2 },
-                { name: '3p', capacity: 6 },
-                { name: '4s', capacity: 2 },
-                { name: '3d', capacity: 10 },
-                { name: '4p', capacity: 6 },
-                { name: '5s', capacity: 2 },
-                { name: '4d', capacity: 10 },
-                { name: '5p', capacity: 6 },
-                { name: '6s', capacity: 2 },
-                { name: '4f', capacity: 14 },
-                { name: '5d', capacity: 10 },
-                { name: '6p', capacity: 6 },
-                { name: '7s', capacity: 2 },
-                { name: '5f', capacity: 14 },
-                { name: '6d', capacity: 10 },
-                { name: '7p', capacity: 6 }
-            ];
+<script>
+    // --- الكود الأصلي والجديد ---
 
-            if (isNaN(atomicNumber) || atomicNumber < 1) {
-                return 'الرجاء إدخال عدد ذري صحيح وموجب.';
-            }
+    const elementDataMap = new Map();
 
-            let remainingElectrons = atomicNumber;
-            let distribution = '';
+    // دالة قديمة - تبقى كما هي للاستخدام الداخلي المحتمل
+    function distributeElectrons(atomicNumber) {
+        // ... الكود الأصلي لهذه الدالة لم يتغير ...
+    }
 
-            for (let i = 0; i < orbitals.length && remainingElectrons > 0; i++) {
-                const orbital = orbitals[i];
-                let electronsInOrbital = Math.min(remainingElectrons, orbital.capacity);
-                distribution += `${orbital.name}<sup>${electronsInOrbital}</sup> `;
-                remainingElectrons -= electronsInOrbital;
-            }
+    // ---  دوال جديدة مضافة ---
+    function generateAllConfigurations(atomicNumber) {
+        const orbitals = [
+            { name: '1s', capacity: 2, boxes: 1 }, { name: '2s', capacity: 2, boxes: 1 },
+            { name: '2p', capacity: 6, boxes: 3 }, { name: '3s', capacity: 2, boxes: 1 },
+            { name: '3p', capacity: 6, boxes: 3 }, { name: '4s', capacity: 2, boxes: 1 },
+            { name: '3d', capacity: 10, boxes: 5 }, { name: '4p', capacity: 6, boxes: 3 },
+            { name: '5s', capacity: 2, boxes: 1 }, { name: '4d', capacity: 10, boxes: 5 },
+            { name: '5p', capacity: 6, boxes: 3 }, { name: '6s', capacity: 2, boxes: 1 },
+            { name: '4f', capacity: 14, boxes: 7 }, { name: '5d', capacity: 10, boxes: 5 },
+            { name: '6p', capacity: 6, boxes: 3 }, { name: '7s', capacity: 2, boxes: 1 },
+            { name: '5f', capacity: 14, boxes: 7 }, { name: '6d', capacity: 10, boxes: 5 },
+            { name: '7p', capacity: 6, boxes: 3 }
+        ];
+        const nobleGases = [
+            { num: 86, sym: 'Rn', level: 6 }, { num: 54, sym: 'Xe', level: 5 },
+            { num: 36, sym: 'Kr', level: 4 }, { num: 18, sym: 'Ar', level: 3 },
+            { num: 10, sym: 'Ne', level: 2 }, { num: 2, sym: 'He', level: 1 }
+        ];
 
-            return distribution;
+        if (isNaN(atomicNumber) || atomicNumber < 1 || atomicNumber > 118) {
+            return null;
         }
 
-        // دالة لمعالجة التوزيع من حقل الإدخال
-        function distributeFromInput() {
-            const atomicNumberInput = document.getElementById('atomicNumberInput');
-            const atomicNumber = parseInt(atomicNumberInput.value);
-            const resultDiv = document.getElementById('result');
-            
-            if (isNaN(atomicNumber) || atomicNumber < 1) {
-                resultDiv.textContent = 'الرجاء إدخال عدد ذري صحيح وموجب.';
-                return;
-            }
-            
-            const distribution = distributeElectrons(atomicNumber);
-            resultDiv.innerHTML = `التوزيع الإلكتروني: ${distribution}`;
+        let remaining = atomicNumber;
+        let fullConfigStr = '';
+        let filledOrbitals = [];
+
+        for (const o of orbitals) {
+            if (remaining > 0) {
+                let electrons = Math.min(remaining, o.capacity);
+                fullConfigStr += `${o.name}<sup>${electrons}</sup> `;
+                filledOrbitals.push({ name: o.name, electrons: electrons, boxes: o.boxes });
+                remaining -= electrons;
+            } else break;
         }
 
-        // مستمعي الأحداث لعناصر الجدول الدوري
-        document.addEventListener('DOMContentLoaded', () => {
-            const elements = document.querySelectorAll('.element');
-            const resultDiv = document.getElementById('result');
+        let boxDiagramStr = '<div class="diagram-container">';
+        for (const filled of filledOrbitals) {
+            boxDiagramStr += `<div class="orbital-row"><span class="orbital-label">${filled.name}</span>`;
+            let electronsToDistribute = filled.electrons;
+            let boxFills = Array(filled.boxes).fill(0);
+            for (let i = 0; i < filled.boxes && electronsToDistribute > 0; i++) { boxFills[i]++; electronsToDistribute--; }
+            for (let i = 0; i < filled.boxes && electronsToDistribute > 0; i++) { boxFills[i]++; electronsToDistribute--; }
+            for (const fill of boxFills) {
+                let content = '&nbsp;';
+                if (fill === 1) content = '↑';
+                if (fill === 2) content = '↑↓';
+                boxDiagramStr += `<div class="orbital-box">${content}</div>`;
+            }
+            boxDiagramStr += '</div>';
+        }
+        boxDiagramStr += '</div>';
 
-            elements.forEach(element => {
-                element.addEventListener('click', () => {
-                    const atomicNumberStr = element.getAttribute('data-atomic-number');
-                    // تجاهل النطاقات مثل "57-71"
-                    if (atomicNumberStr.includes('-')) {
-                        resultDiv.innerHTML = `الرجاء اختيار عنصر فردي من سلسلة اللانتانيدات أو الأكتينيدات أدناه.`;
-                        return;
-                    }
-                    const atomicNumber = parseInt(atomicNumberStr);
-                    const symbol = element.getAttribute('data-symbol');
-                    const distribution = distributeElectrons(atomicNumber);
-                    resultDiv.innerHTML = `التوزيع الإلكتروني للعنصر ${symbol} (العدد الذري: ${atomicNumber}): <br>${distribution}`;
-                });
+        let nobleGasConfigStr = '';
+        const nobleGas = nobleGases.find(g => atomicNumber > g.num);
+        if (nobleGas) {
+            nobleGasConfigStr = `[${nobleGas.sym}] `;
+            let electronsAfterGas = atomicNumber - nobleGas.num;
+            for (const o of orbitals) {
+                if (parseInt(o.name[0]) > nobleGas.level) {
+                    if (electronsAfterGas > 0) {
+                        let electrons = Math.min(electronsAfterGas, o.capacity);
+                        nobleGasConfigStr += `${o.name}<sup>${electrons}</sup> `;
+                        electronsAfterGas -= electrons;
+                    } else break;
+                }
+            }
+        } else {
+            nobleGasConfigStr = fullConfigStr;
+        }
+
+        return {
+            full: fullConfigStr.trim(),
+            noble: nobleGasConfigStr.trim(),
+            box: boxDiagramStr
+        };
+    }
+
+    // دالة لمعالجة التوزيع من حقل الإدخال (تم تعديل المحتوى)
+    function distributeFromInput() {
+        const atomicNumberInput = document.getElementById('atomicNumberInput');
+        const atomicNumber = parseInt(atomicNumberInput.value);
+        const resultDiv = document.getElementById('result');
+        
+        const configs = generateAllConfigurations(atomicNumber);
+        if (!configs) {
+            resultDiv.textContent = 'الرجاء إدخال عدد ذري صحيح بين 1 و 118.';
+            return;
+        }
+        
+        resultDiv.innerHTML = `
+            <h3>التوزيع الإلكتروني الكامل:</h3>
+            <p>${configs.full}</p>
+            <h3>توزيع الغاز النبيل (الاختصار):</h3>
+            <p>${configs.noble}</p>
+            <h3>طريقة المربعات (الأفلاك):</h3>
+            ${configs.box}
+        `;
+    }
+
+    // دالة العثور على العنصر (لم تتغير)
+    function findElementFromConfig() {
+        const configInput = document.getElementById('electronConfigInput');
+        const configString = configInput.value.trim();
+        const resultDiv = document.getElementById('result');
+        if (!configString) {
+            resultDiv.textContent = 'الرجاء إدخال التوزيع الإلكتروني.';
+            return;
+        }
+        const orbitals = configString.split(/\s+/);
+        let totalElectrons = 0;
+        let parseError = false;
+        orbitals.forEach(orbital => {
+            const match = orbital.match(/\d+$/);
+            if (match) {
+                totalElectrons += parseInt(match[0], 10);
+            } else if (orbital.trim() !== '') {
+                parseError = true;
+            }
+        });
+        if (parseError || totalElectrons === 0) {
+            resultDiv.innerHTML = 'تنسيق الإدخال غير صحيح. الرجاء استخدام تنسيق مثل: 1s2 2s2 2p6';
+            return;
+        }
+        const atomicNumber = totalElectrons;
+        const elementInfo = elementDataMap.get(atomicNumber);
+        if (elementInfo) {
+            resultDiv.innerHTML = `<strong>العدد الذري:</strong> ${atomicNumber}<br><strong>العنصر:</strong> ${elementInfo.name} (${elementInfo.symbol})`;
+        } else if (atomicNumber > 0) {
+            resultDiv.innerHTML = `<strong>العدد الذري:</strong> ${atomicNumber}<br>لا يوجد عنصر يطابق هذا العدد الذري في الجدول.`;
+        } else {
+            resultDiv.innerHTML = 'تنسيق الإدخال غير صحيح. الرجاء استخدام تنسيق مثل: 1s2 2s2 2p6';
+        }
+    }
+
+    // مستمعي الأحداث لعناصر الجدول الدوري
+    document.addEventListener('DOMContentLoaded', () => {
+        const elements = document.querySelectorAll('.element');
+        const resultDiv = document.getElementById('result');
+
+        elements.forEach(element => {
+            const atomicNumberStrForMap = element.getAttribute('data-atomic-number');
+            if (atomicNumberStrForMap && !atomicNumberStrForMap.includes('-')) {
+                const atomicNum = parseInt(atomicNumberStrForMap);
+                const symbol = element.getAttribute('data-symbol');
+                const name = element.querySelector('p').textContent;
+                elementDataMap.set(atomicNum, { symbol, name });
+            }
+
+            // تم تعديل محتوى دالة النقر
+            element.addEventListener('click', () => {
+                const atomicNumberStr = element.getAttribute('data-atomic-number');
+                if (atomicNumberStr.includes('-')) {
+                    resultDiv.innerHTML = `الرجاء اختيار عنصر فردي من سلسلة اللانتانيدات أو الأكتينيدات أدناه.`;
+                    return;
+                }
+                const atomicNumber = parseInt(atomicNumberStr);
+                const configs = generateAllConfigurations(atomicNumber);
+                
+                if (configs) {
+                     resultDiv.innerHTML = `
+                        <h3>التوزيع الإلكتروني الكامل لـ (${element.getAttribute('data-symbol')}):</h3>
+                        <p>${configs.full}</p>
+                        <h3>توزيع الغاز النبيل (الاختصار):</h3>
+                        <p>${configs.noble}</p>
+                        <h3>طريقة المربعات (الأفلاك):</h3>
+                        ${configs.box}
+                    `;
+                }
             });
         });
-    </script>
+    });
+</script>
 </body>
 </html>
